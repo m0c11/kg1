@@ -1,10 +1,11 @@
 package ru.vsu.cs.kg26.g72.vdovichenko_g_e.M1.objects;
 
 import ru.vsu.cs.kg26.g72.vdovichenko_g_e.M1.*;
+import ru.vsu.cs.kg26.g72.vdovichenko_g_e.M1.util.ScreenConverter;
 import java.awt.Color;
 import java.awt.Graphics2D;
 
-public class Mountain {
+public class Mountain implements Drawable {
 
     private final int x, top, half;
 
@@ -14,23 +15,27 @@ public class Mountain {
         this.half = half;
     }
 
-    public void draw(Graphics2D g) {
+    @Override
+    public void draw(Graphics2D screen, ScreenConverter sc) {
+        Graphics2D g = sc.localGraphics(screen, x, top);
+        int height = ParkScene.HORIZON - top;
         g.setColor(SceneColors.GRAY);
 
         g.fillPolygon(
-                new int[]{x - half, x, x + half},
-                new int[]{ParkScene.HORIZON, top, ParkScene.HORIZON},
+                new int[]{-half, 0, half},
+                new int[]{height, 0, height},
                 3
         );
 
-        int h4 = (ParkScene.HORIZON - top) / 4;
+        int h4 = height / 4;
 
         g.setColor(Color.WHITE);
 
         g.fillPolygon(
-                new int[]{x - half / 4, x, x + half / 4},
-                new int[]{top + h4, top, top + h4},
+                new int[]{-half / 4, 0, half / 4},
+                new int[]{h4, 0, h4},
                 3
         );
+        g.dispose();
     }
 }

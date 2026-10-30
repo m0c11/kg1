@@ -1,12 +1,14 @@
 package ru.vsu.cs.kg26.g72.vdovichenko_g_e.M1;
 
 import ru.vsu.cs.kg26.g72.vdovichenko_g_e.M1.objects.*;
+import ru.vsu.cs.kg26.g72.vdovichenko_g_e.M1.util.ScreenConverter;
+import ru.vsu.cs.kg26.g72.vdovichenko_g_e.M1.util.SizeInfo;
 import java.awt.Graphics2D;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
-public class ParkScene {
+public class ParkScene implements Drawable, Updatable {
 
     public static final int W = 800;
     public static final int H = 600;
@@ -30,6 +32,10 @@ public class ParkScene {
         generate();
     }
 
+    public SizeInfo getSize() {
+        return SizeInfo.bySize(0, 0, W, H);
+    }
+
     private void generate() {
         pond = new Pond(50 + rnd.nextInt(350), 320, 300, 100);
 
@@ -37,7 +43,7 @@ public class ParkScene {
         for (int i = 0; i < n; i++) {
             int x = rnd.nextInt(W);
             int y = 30 + rnd.nextInt(130);
-            int speed = 1 + rnd.nextInt(2);
+            int speed = (1 + rnd.nextInt(2)) * 33;
             clouds.add(new Cloud(x, y, speed));
         }
 
@@ -96,51 +102,53 @@ public class ParkScene {
         }
     }
 
-    public void update() {
-        sun.update();
-        pond.update();
+    @Override
+    public void update(double dt) {
+        sun.update(dt);
+        pond.update(dt);
 
         for (Cloud cloud : clouds) {
-            cloud.update();
+            cloud.update(dt);
         }
     }
 
-    public void draw(Graphics2D g) {
+    @Override
+    public void draw(Graphics2D g, ScreenConverter sc) {
         g.setColor(SceneColors.SKY);
-        g.fillRect(0, 0, W, H);
+        g.fillRect(sc.x(0), sc.y(0), sc.d(W), sc.y(H) - sc.y(0));
 
-        sun.draw(g);
+        sun.draw(g, sc);
 
         for (Cloud cloud : clouds) {
-            cloud.draw(g);
+            cloud.draw(g, sc);
         }
 
         for (Mountain mountain : mountains) {
-            mountain.draw(g);
+            mountain.draw(g, sc);
         }
 
         g.setColor(SceneColors.GRASS);
-        g.fillRect(0, HORIZON, W, H - HORIZON);
+        g.fillRect(sc.x(0), sc.y(HORIZON), sc.d(W), sc.y(H) - sc.y(HORIZON));
 
-        pond.draw(g);
+        pond.draw(g, sc);
 
         g.setColor(SceneColors.PATH);
-        g.fillRect(0, PATH_Y, W, PATH_H);
+        g.fillRect(sc.x(0), sc.y(PATH_Y), sc.d(W), sc.y(PATH_Y + PATH_H) - sc.y(PATH_Y));
 
         for (Tree tree : trees) {
-            tree.draw(g);
+            tree.draw(g, sc);
         }
 
         for (Bench bench : benches) {
-            bench.draw(g);
+            bench.draw(g, sc);
         }
 
         for (Lamp lamp : lamps) {
-            lamp.draw(g);
+            lamp.draw(g, sc);
         }
 
         for (Flower flower : flowers) {
-            flower.draw(g);
+            flower.draw(g, sc);
         }
     }
 }

@@ -1,15 +1,15 @@
-///
 package ru.vsu.cs.kg26.g72.vdovichenko_g_e.M1.objects;
 
 import ru.vsu.cs.kg26.g72.vdovichenko_g_e.M1.*;
+import ru.vsu.cs.kg26.g72.vdovichenko_g_e.M1.util.ScreenConverter;
 import java.awt.BasicStroke;
 import java.awt.Graphics2D;
 import java.awt.geom.Ellipse2D;
 
-public class Pond {
+public class Pond implements Drawable, Updatable {
 
     private final int x, y, width, height;
-    private int waveShift = 0;
+    private double waveShift;
 
     public Pond(int x, int y, int width, int height) {
         this.x = x;
@@ -25,31 +25,31 @@ public class Pond {
                 && pointY < y + height + 20;
     }
 
-    public void update() {
-        waveShift += 1;
+    @Override
+    public void update(double dt) {
+        waveShift = (waveShift + 33 * dt) % (width + 60);
     }
 
-    public void draw(Graphics2D g) {
-        Graphics2D copy = (Graphics2D) g.create();
-
-        copy.setColor(SceneColors.WATER);
-        copy.fillOval(x, y, width, height);
+    @Override
+    public void draw(Graphics2D screen, ScreenConverter sc) {
+        Graphics2D g = sc.localGraphics(screen, x, y);
+        g.setColor(SceneColors.WATER);
+        g.fillOval(0, 0, width, height);
 
         // Ограничиваем рисование волн границами эллипса
-        copy.setClip(new Ellipse2D.Double(x, y, width, height));
-        copy.setColor(SceneColors.WAVE);
-        copy.setStroke(new BasicStroke(4));
+        g.clip(new Ellipse2D.Double(0, 0, width, height));
+        g.setColor(SceneColors.WAVE);
+        g.setStroke(new BasicStroke(4));
 
         for (int i = 0; i < 4; i++) {
-            int waveX = x - 60
+            int waveX = (int) (-60
                     + (waveShift * (1 + i % 2) + i * 90)
-                    % (width + 60);
+                    % (width + 60));
 
-            int waveY = y + 20 + i * 20;
+            int waveY = 20 + i * 20;
 
-            copy.drawLine(waveX, waveY, waveX + 50, waveY);
+            g.drawLine(waveX, waveY, waveX + 50, waveY);
         }
-
-        copy.dispose();
+        g.dispose();
     }
 }

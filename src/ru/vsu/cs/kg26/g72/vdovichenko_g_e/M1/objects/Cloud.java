@@ -1,13 +1,13 @@
-///
 package ru.vsu.cs.kg26.g72.vdovichenko_g_e.M1.objects;
 
 import ru.vsu.cs.kg26.g72.vdovichenko_g_e.M1.*;
+import ru.vsu.cs.kg26.g72.vdovichenko_g_e.M1.util.ScreenConverter;
 import java.awt.Color;
 import java.awt.Graphics2D;
 
-public class Cloud {
+public class Cloud implements Drawable, Updatable {
 
-    private int x;
+    private double x;
     private final int y, speed;
 
     public Cloud(int x, int y, int speed) {
@@ -16,19 +16,23 @@ public class Cloud {
         this.speed = speed;
     }
 
-    public void update() {
-        x += speed;
+    @Override
+    public void update(double dt) {
+        x += speed * dt;
 
         if (x > ParkScene.W + 100) {
             x = -150;
         }
     }
 
-    public void draw(Graphics2D g) {
+    @Override
+    public void draw(Graphics2D screen, ScreenConverter sc) {
+        Graphics2D g = sc.localGraphics(screen, x, y);
         g.setColor(Color.WHITE);
 
-        g.fillOval(x, y + 10, 90, 50);
-        g.fillOval(x + 35, y - 15, 80, 70);
-        g.fillOval(x + 50, y + 10, 100, 50);
+        g.fillOval(0, 10, 90, 50);
+        g.fillOval(35, -15, 80, 70);
+        g.fillOval(50, 10, 100, 50);
+        g.dispose();
     }
 }
