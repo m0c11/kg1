@@ -8,7 +8,8 @@ public class MainWindows extends JFrame {
     public MainWindows() {
         setTitle("Компьютерная графика");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setContentPane(new DrawPanel());
+        ParkScene scene = new ParkScene();
+        setContentPane(new DrawPanel(scene));
         pack();
         setLocationRelativeTo(null);
     }
