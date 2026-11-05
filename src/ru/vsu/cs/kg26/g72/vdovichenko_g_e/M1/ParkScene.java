@@ -3,6 +3,8 @@ package ru.vsu.cs.kg26.g72.vdovichenko_g_e.M1;
 import ru.vsu.cs.kg26.g72.vdovichenko_g_e.M1.objects.*;
 import ru.vsu.cs.kg26.g72.vdovichenko_g_e.M1.util.ScreenConverter;
 import ru.vsu.cs.kg26.g72.vdovichenko_g_e.M1.util.SizeInfo;
+import java.awt.Color;
+import java.awt.GradientPaint;
 import java.awt.Graphics2D;
 import java.util.ArrayList;
 import java.util.List;
@@ -50,56 +52,55 @@ public class ParkScene implements Drawable, Updatable {
         mountains.add(new Mountain(150 + rnd.nextInt(200), 170, 130));
         mountains.add(new Mountain(450 + rnd.nextInt(250), 170, 130));
 
+        List<SizeInfo> occupied = new ArrayList<>();
         n = 3 + rnd.nextInt(3);
-        for (int i = 0; i < n; i++) {
-            int x, y;
-            do {
-                x = rnd.nextInt(W);
-                y = 330 + rnd.nextInt(50);
-            } while (pond.isNear(x, y));
+        for (int attempt = 0; attempt < 100 && trees.size() < n; attempt++) {
+            int x = rnd.nextInt(W);
+            int y = 330 + rnd.nextInt(50);
+            if (x >= 40 && x <= W - 40 && !pond.isNear(x, y)
+                    && reserve(occupied, SizeInfo.bySize(x - 25, y - 140, 50, 145))) {
+                trees.add(new Tree(x, y));
+            }
+        }
 
-            trees.add(new Tree(x, y));
+        // Фонари стоят с двух сторон дорожки. Оставляем место вокруг столбов.
+        for (int i = 0; i < 3; i++) {
+            int x = 80 + i * 260 + rnd.nextInt(100);
+            int y = i % 2 == 0 ? PATH_Y : PATH_Y + PATH_H + 60;
+            lamps.add(new Lamp(x, y));
+            occupied.add(SizeInfo.bySize(x - 18, y - 190, 36, 195));
         }
 
         n = 2 + rnd.nextInt(3);
-        for (int i = 0; i < n; i++) {
+        for (int attempt = 0; attempt < 100 && benches.size() < n; attempt++) {
             int x = 20 + rnd.nextInt(680);
-            int y;
-
-            if (rnd.nextBoolean()) {
-                y = PATH_Y - 5;
-            } else {
-                y = PATH_Y + PATH_H + 50;
+            int y = rnd.nextBoolean() ? PATH_Y - 5 : PATH_Y + PATH_H + 50;
+            if (reserve(occupied, SizeInfo.bySize(x - 5, y - 52, 110, 58))) {
+                benches.add(new Bench(x, y));
             }
-
-            benches.add(new Bench(x, y));
-        }
-
-        for (int i = 0; i < 3; i++) {
-            int x = 80 + i * 260 + rnd.nextInt(100);
-            int y;
-
-            if (i % 2 == 0) {
-                y = PATH_Y;
-            } else {
-                y = PATH_Y + PATH_H + 60;
-            }
-
-            lamps.add(new Lamp(x, y));
         }
 
         n = 15 + rnd.nextInt(10);
-        for (int i = 0; i < n; i++) {
-            int x, y;
-
-            do {
-                x = rnd.nextInt(W);
-                y = 340 + rnd.nextInt(240);
-            } while (pond.isNear(x, y)
-                    || (y > PATH_Y - 20 && y < PATH_Y + PATH_H + 10));
-
-            flowers.add(new Flower(x, y, rnd.nextBoolean()));
+        for (int attempt = 0; attempt < 500 && flowers.size() < n; attempt++) {
+            int x = 14 + rnd.nextInt(W - 28);
+            int y = 340 + rnd.nextInt(250);
+            if (pond.isNear(x, y) || (y > PATH_Y - 6 && y < PATH_Y + PATH_H + 40)) {
+                continue;
+            }
+            if (reserve(occupied, SizeInfo.byCorners(x - 13, y - 38, x + 13, y + 3))) {
+                flowers.add(new Flower(x, y, rnd.nextBoolean()));
+            }
         }
+    }
+
+    private boolean reserve(List<SizeInfo> occupied, SizeInfo area) {
+        for (SizeInfo other : occupied) {
+            if (other.intersects(area)) {
+                return false;
+            }
+        }
+        occupied.add(area);
+        return true;
     }
 
     @Override
@@ -114,8 +115,11 @@ public class ParkScene implements Drawable, Updatable {
 
     @Override
     public void draw(Graphics2D g, ScreenConverter sc) {
-        g.setColor(SceneColors.SKY);
-        g.fillRect(sc.x(0), sc.y(0), sc.d(W), sc.y(H) - sc.y(0));
+        Graphics2D background = sc.localGraphics(g, 0, 0);
+        background.setPaint(new GradientPaint(0, 0, SceneColors.SKY,
+                0, HORIZON, new Color(0xBEEFFF)));
+        background.fillRect(0, 0, W, H);
+        background.dispose();
 
         sun.draw(g, sc);
 
@@ -127,13 +131,8 @@ public class ParkScene implements Drawable, Updatable {
             mountain.draw(g, sc);
         }
 
-        g.setColor(SceneColors.GRASS);
-        g.fillRect(sc.x(0), sc.y(HORIZON), sc.d(W), sc.y(H) - sc.y(HORIZON));
-
+        drawGround(g, sc);
         pond.draw(g, sc);
-
-        g.setColor(SceneColors.PATH);
-        g.fillRect(sc.x(0), sc.y(PATH_Y), sc.d(W), sc.y(PATH_Y + PATH_H) - sc.y(PATH_Y));
 
         for (Tree tree : trees) {
             tree.draw(g, sc);
@@ -150,5 +149,22 @@ public class ParkScene implements Drawable, Updatable {
         for (Flower flower : flowers) {
             flower.draw(g, sc);
         }
+    }
+
+    private void drawGround(Graphics2D screen, ScreenConverter sc) {
+        Graphics2D g = sc.localGraphics(screen, 0, 0);
+        g.setPaint(new GradientPaint(0, HORIZON, new Color(0x84D56C), 0, H, SceneColors.GRASS));
+        g.fillRect(0, HORIZON, W, H - HORIZON);
+        g.setColor(new Color(0xD8AC5D));
+        g.fillRect(0, PATH_Y - 2, W, PATH_H + 5);
+        g.setColor(SceneColors.PATH);
+        g.fillRect(0, PATH_Y, W, PATH_H);
+        g.setColor(new Color(0xFFF0AB));
+        g.fillRect(0, PATH_Y, W, 3);
+        g.setColor(new Color(190, 130, 59, 85));
+        for (int x = 40; x < W; x += 80) {
+            g.drawLine(x, PATH_Y, x - 10, PATH_Y + PATH_H);
+        }
+        g.dispose();
     }
 }
