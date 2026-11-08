@@ -4,6 +4,7 @@ import java.awt.Color;
 
 public final class SceneColors {
 
+    public static final Color SHADOW = new Color(9, 61, 58, 60);
     public static final Color SKY = new Color(0x5AC2FD);
     public static final Color GRASS = new Color(0x34B853);
     public static final Color DARK_GREEN = new Color(0x0B8540);
