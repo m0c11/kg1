@@ -4,6 +4,7 @@ import ru.vsu.cs.kg26.g72.vdovichenko_g_e.M1.*;
 import ru.vsu.cs.kg26.g72.vdovichenko_g_e.M1.util.ScreenConverter;
 import java.awt.Color;
 import java.awt.Graphics2D;
+import java.awt.GradientPaint;
 
 public class Cloud implements Drawable, Updatable {
 
@@ -28,7 +29,8 @@ public class Cloud implements Drawable, Updatable {
     @Override
     public void draw(Graphics2D screen, ScreenConverter sc) {
         Graphics2D g = sc.localGraphics(screen, x, y);
-        g.setColor(Color.WHITE);
+        g.setPaint(new GradientPaint(0, 15, Color.WHITE,
+                0, 60, new Color(0xD7F2FF)));
 
         g.fillOval(0, 10, 90, 50);
         g.fillOval(35, -15, 80, 70);
