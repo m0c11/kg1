@@ -2,13 +2,11 @@ package ru.vsu.cs.kg26.g72.vdovichenko_g_e.M1.objects;
 
 import ru.vsu.cs.kg26.g72.vdovichenko_g_e.M1.*;
 import ru.vsu.cs.kg26.g72.vdovichenko_g_e.M1.util.ScreenConverter;
-import java.awt.BasicStroke;
-import java.awt.Graphics2D;
+import java.awt.*;
 
 public class Sun implements Drawable, Updatable {
-
     private final int cx, cy;
-    private double angle = 0;
+    private double angle;
 
     public Sun(int cx, int cy) {
         this.cx = cx;
@@ -23,20 +21,19 @@ public class Sun implements Drawable, Updatable {
     @Override
     public void draw(Graphics2D screen, ScreenConverter sc) {
         Graphics2D g = sc.localGraphics(screen, cx, cy);
-        g.setColor(SceneColors.YELLOW);
+        g.setPaint(new RadialGradientPaint(0, 0, 92,
+                new float[]{0, 1}, new Color[]{new Color(255, 247, 146, 205),
+                new Color(255, 247, 146, 0)}));
+        g.fillOval(-92, -92, 184, 184);
+        g.setPaint(new GradientPaint(0, -40, new Color(0xFFF783), 0, 40, new Color(0xFFCA35)));
         g.fillOval(-40, -40, 80, 80);
-        g.setStroke(new BasicStroke(6));
-
+        g.setStroke(new BasicStroke(6, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g.setColor(SceneColors.YELLOW);
+        g.rotate(angle);
+        int length = 65 + (int) (7 * Math.sin(angle * 6));
         for (int i = 0; i < 8; i++) {
-            double a = angle + i * Math.PI / 4;
-            int len = 60 + (int) (15 * Math.sin(angle * 6));
-
-            g.drawLine(
-                    (int) (Math.cos(a) * 55),
-                    (int) (Math.sin(a) * 55),
-                    (int) (Math.cos(a) * len),
-                    (int) (Math.sin(a) * len)
-            );
+            g.drawLine(52, 0, length, 0);
+            g.rotate(Math.PI / 4);
         }
         g.dispose();
     }

@@ -2,12 +2,11 @@ package ru.vsu.cs.kg26.g72.vdovichenko_g_e.M1.objects;
 
 import ru.vsu.cs.kg26.g72.vdovichenko_g_e.M1.*;
 import ru.vsu.cs.kg26.g72.vdovichenko_g_e.M1.util.ScreenConverter;
-import java.awt.BasicStroke;
-import java.awt.Graphics2D;
+import java.awt.*;
 import java.awt.geom.Ellipse2D;
+import java.awt.geom.QuadCurve2D;
 
 public class Pond implements Drawable, Updatable {
-
     private final int x, y, width, height;
     private double waveShift;
 
@@ -19,10 +18,8 @@ public class Pond implements Drawable, Updatable {
     }
 
     public boolean isNear(int pointX, int pointY) {
-        return pointX > x - 60
-                && pointX < x + width + 60
-                && pointY > y - 40
-                && pointY < y + height + 20;
+        return pointX > x - 60 && pointX < x + width + 60
+                && pointY > y - 40 && pointY < y + height + 20;
     }
 
     @Override
@@ -33,22 +30,22 @@ public class Pond implements Drawable, Updatable {
     @Override
     public void draw(Graphics2D screen, ScreenConverter sc) {
         Graphics2D g = sc.localGraphics(screen, x, y);
-        g.setColor(SceneColors.WATER);
+        g.setColor(SceneColors.DARK_GREEN);
+        g.fillOval(-3, -4, width + 6, height + 5);
+        g.setColor(new Color(0x9FE59A));
+        g.fillArc(-3, 0, width + 6, height + 4, 180, 180);
+        g.setPaint(new GradientPaint(0, 0, SceneColors.WATER, 0, height, SceneColors.WAVE));
         g.fillOval(0, 0, width, height);
 
-        // Ограничиваем рисование волн границами эллипса
+        // Блики движутся с двумя скоростями и не выходят за берег.
         g.clip(new Ellipse2D.Double(0, 0, width, height));
-        g.setColor(SceneColors.WAVE);
-        g.setStroke(new BasicStroke(4));
-
-        for (int i = 0; i < 4; i++) {
-            int waveX = (int) (-60
-                    + (waveShift * (1 + i % 2) + i * 90)
-                    % (width + 60));
-
-            int waveY = 20 + i * 20;
-
-            g.drawLine(waveX, waveY, waveX + 50, waveY);
+        g.setStroke(new BasicStroke(2.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        for (int i = 0; i < 7; i++) {
+            double left = -60 + (waveShift * (1 + i % 2) + i * 95) % (width + 60);
+            double top = (i + 1) * height / 8.0;
+            g.setColor(new Color(213, 252, 255, i % 2 == 0 ? 190 : 115));
+            g.draw(new QuadCurve2D.Double(left, top, left + 20, top + 4, left + 40, top));
+            g.draw(new QuadCurve2D.Double(left + 47, top, left + 52, top - 1, left + 57, top));
         }
         g.dispose();
     }
