@@ -6,15 +6,48 @@ import java.awt.*;
 
 public class Lamp implements Drawable {
     private final int x, y;
+    private boolean on;
 
     public Lamp(int x, int y) {
         this.x = x;
         this.y = y;
     }
 
+    public void setOn(boolean on) {
+        this.on = on;
+    }
+
+    public void toggle() {
+        on = !on;
+    }
+
+    public boolean contains(int mouseX, int mouseY, ScreenConverter sc) {
+        int dx = Math.abs(mouseX - sc.x(x));
+        return mouseY >= sc.y(y - 190) && mouseY <= sc.y(y)
+                && dx <= sc.d(mouseY <= sc.y(y - 145) ? 18 : 10);
+    }
+
+    private void drawLight(Graphics2D g) {
+        g.setPaint(new RadialGradientPaint(0, -160, 94, new float[]{0, 0.3f, 1},
+                new Color[]{new Color(255, 237, 127, 240), new Color(255, 187, 83, 120),
+                        new Color(255, 177, 64, 0)}));
+        g.fillOval(-94, -254, 188, 188);
+
+        // Масштабируем круговой градиент, чтобы получить пятно света на земле.
+        Graphics2D ground = (Graphics2D) g.create();
+        ground.scale(1, 0.24);
+        ground.setPaint(new RadialGradientPaint(0, 0, 86, new float[]{0, 1},
+                new Color[]{new Color(255, 217, 101, 140), new Color(255, 217, 101, 0)}));
+        ground.fillOval(-86, -86, 172, 172);
+        ground.dispose();
+    }
+
     @Override
     public void draw(Graphics2D screen, ScreenConverter sc) {
         Graphics2D g = sc.localGraphics(screen, x, y);
+        if (on) {
+            drawLight(g);
+        }
         g.setColor(SceneColors.SHADOW);
         g.fillOval(-20, -4, 35, 9);
         g.setColor(SceneColors.DARK);
@@ -26,7 +59,7 @@ public class Lamp implements Drawable {
         g.fillOval(-3, -188, 6, 7);
         g.setColor(SceneColors.GRAY);
         g.drawLine(1, -143, 1, -18);
-        g.setColor(SceneColors.YELLOW);
+        g.setColor(on ? new Color(0xFFFAB5) : new Color(0x9AB6CD));
         g.fillRect(-9, -169, 18, 19);
         g.setColor(SceneColors.DARK);
         g.drawLine(0, -169, 0, -150);
