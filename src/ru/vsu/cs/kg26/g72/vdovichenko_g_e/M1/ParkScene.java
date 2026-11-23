@@ -3,6 +3,7 @@ package ru.vsu.cs.kg26.g72.vdovichenko_g_e.M1;
 import ru.vsu.cs.kg26.g72.vdovichenko_g_e.M1.objects.*;
 import ru.vsu.cs.kg26.g72.vdovichenko_g_e.M1.util.ScreenConverter;
 import ru.vsu.cs.kg26.g72.vdovichenko_g_e.M1.util.SizeInfo;
+import java.awt.Point;
 import java.awt.Color;
 import java.awt.GradientPaint;
 import java.awt.Graphics2D;
@@ -22,6 +23,8 @@ public class ParkScene implements Drawable, Updatable {
     private final Random rnd = new Random();
     private final Sun sun = new Sun(710, 90);
     private Pond pond;
+    private boolean night;
+    private final List<Point> stars = new ArrayList<>();
 
     private final List<Cloud> clouds = new ArrayList<>();
     private final List<Mountain> mountains = new ArrayList<>();
@@ -32,6 +35,9 @@ public class ParkScene implements Drawable, Updatable {
 
     public ParkScene() {
         generate();
+        for (int i = 0; i < 80; i++) {
+            stars.add(new Point(rnd.nextInt(W), rnd.nextInt(HORIZON)));
+        }
     }
 
     public SizeInfo getSize() {
@@ -103,6 +109,26 @@ public class ParkScene implements Drawable, Updatable {
         return true;
     }
 
+    public void toggleNight() {
+        night = !night;
+        for (Lamp lamp : lamps) {
+            lamp.setOn(night);
+        }
+    }
+
+    public void handleClick(int mouseX, int mouseY, ScreenConverter sc) {
+        if (sun.contains(mouseX, mouseY, sc)) {
+            toggleNight();
+            return;
+        }
+        for (Lamp lamp : lamps) {
+            if (lamp.contains(mouseX, mouseY, sc)) {
+                lamp.toggle();
+                return;
+            }
+        }
+    }
+
     @Override
     public void update(double dt) {
         sun.update(dt);
@@ -115,14 +141,10 @@ public class ParkScene implements Drawable, Updatable {
 
     @Override
     public void draw(Graphics2D g, ScreenConverter sc) {
-        Graphics2D background = sc.localGraphics(g, 0, 0);
-        background.setPaint(new GradientPaint(0, 0, SceneColors.SKY,
-                0, HORIZON, new Color(0xBEEFFF)));
-        background.fillRect(0, 0, W, H);
-        background.dispose();
-
-        sun.draw(g, sc);
-
+        drawSky(g, sc);
+        if (!night) {
+            sun.draw(g, sc);
+        }
         for (Cloud cloud : clouds) {
             cloud.draw(g, sc);
         }
@@ -142,13 +164,36 @@ public class ParkScene implements Drawable, Updatable {
             bench.draw(g, sc);
         }
 
-        for (Lamp lamp : lamps) {
-            lamp.draw(g, sc);
-        }
-
         for (Flower flower : flowers) {
             flower.draw(g, sc);
         }
+
+        // Лунный свет и фонари остаются яркими поверх ночной тонировки.
+        if (night) {
+            g.setColor(new Color(10, 19, 63, 154));
+            g.fillRect(sc.x(0), sc.y(0), sc.d(W), sc.d(H));
+            sun.drawMoon(g, sc);
+        }
+        for (Lamp lamp : lamps) {
+            lamp.draw(g, sc);
+        }
+    }
+
+    private void drawSky(Graphics2D screen, ScreenConverter sc) {
+        Graphics2D g = sc.localGraphics(screen, 0, 0);
+        Color top = night ? new Color(0x17296A) : SceneColors.SKY;
+        Color horizon = night ? new Color(0xA585D1) : new Color(0xBEEFFF);
+        g.setPaint(new GradientPaint(0, 0, top, 0, HORIZON, horizon));
+        g.fillRect(0, 0, W, H);
+        if (night) {
+            g.setColor(Color.WHITE);
+            for (int i = 0; i < stars.size(); i++) {
+                Point star = stars.get(i);
+                int size = i % 4 == 0 ? 3 : 2;
+                g.fillOval(star.x, star.y, size, size);
+            }
+        }
+        g.dispose();
     }
 
     private void drawGround(Graphics2D screen, ScreenConverter sc) {

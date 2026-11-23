@@ -6,7 +6,7 @@ import javax.swing.SwingUtilities;
 public class MainWindows extends JFrame {
 
     public MainWindows() {
-        setTitle("Компьютерная графика");
+        setTitle("Компьютерная графика — Парк    |    F1 — управление");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         ParkScene scene = new ParkScene();
         setContentPane(new DrawPanel(scene));

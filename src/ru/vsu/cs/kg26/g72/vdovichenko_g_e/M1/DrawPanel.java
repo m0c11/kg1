@@ -3,10 +3,13 @@ package ru.vsu.cs.kg26.g72.vdovichenko_g_e.M1;
 import ru.vsu.cs.kg26.g72.vdovichenko_g_e.M1.util.*;
 import javax.swing.*;
 import java.awt.*;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 
 public class DrawPanel extends JPanel {
     private final ParkScene scene;
     private final UpdateManager updates;
+    private boolean showHelp;
 
     public DrawPanel(ParkScene scene) {
         this.scene = scene;
@@ -18,6 +21,23 @@ public class DrawPanel extends JPanel {
         });
         registerKeyboardAction(e -> updates.togglePause(),
                 KeyStroke.getKeyStroke("SPACE"), WHEN_IN_FOCUSED_WINDOW);
+        registerKeyboardAction(e -> {
+            scene.toggleNight();
+            repaint();
+        }, KeyStroke.getKeyStroke("N"), WHEN_IN_FOCUSED_WINDOW);
+        registerKeyboardAction(e -> {
+            showHelp = !showHelp;
+            repaint();
+        }, KeyStroke.getKeyStroke("F1"), WHEN_IN_FOCUSED_WINDOW);
+        addMouseListener(new MouseAdapter() {
+            @Override
+            public void mousePressed(MouseEvent e) {
+                if (SwingUtilities.isLeftMouseButton(e) && getWidth() > 0 && getHeight() > 0) {
+                    scene.handleClick(e.getX(), e.getY(), converter());
+                    repaint();
+                }
+            }
+        });
     }
 
     @Override
@@ -49,8 +69,24 @@ public class DrawPanel extends JPanel {
             ScreenConverter sc = converter();
             copy.clipRect(sc.x(0), sc.y(0), sc.d(ParkScene.W), sc.d(ParkScene.H));
             scene.draw(copy, sc);
+            if (showHelp) {
+                drawHelp(copy, sc);
+            }
         } finally {
             copy.dispose();
         }
+    }
+
+    private void drawHelp(Graphics2D screen, ScreenConverter sc) {
+        Graphics2D g = sc.localGraphics(screen, 15, 15);
+        g.setColor(new Color(12, 30, 59, 220));
+        g.fillRoundRect(0, 0, 388, 102, 18, 18);
+        g.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 16));
+        g.setColor(Color.WHITE);
+        g.drawString("N или клик по светилу — день / ночь", 14, 23);
+        g.drawString("Клик по фонарю — вкл. / выкл. свет", 14, 46);
+        g.drawString("Пробел — пауза / продолжение", 14, 69);
+        g.drawString("F1 — скрыть подсказку", 14, 92);
+        g.dispose();
     }
 }

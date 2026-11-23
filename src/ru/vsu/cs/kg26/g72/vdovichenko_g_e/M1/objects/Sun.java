@@ -3,6 +3,8 @@ package ru.vsu.cs.kg26.g72.vdovichenko_g_e.M1.objects;
 import ru.vsu.cs.kg26.g72.vdovichenko_g_e.M1.*;
 import ru.vsu.cs.kg26.g72.vdovichenko_g_e.M1.util.ScreenConverter;
 import java.awt.*;
+import java.awt.geom.Area;
+import java.awt.geom.Ellipse2D;
 
 public class Sun implements Drawable, Updatable {
     private final int cx, cy;
@@ -11,6 +13,26 @@ public class Sun implements Drawable, Updatable {
     public Sun(int cx, int cy) {
         this.cx = cx;
         this.cy = cy;
+    }
+
+    public boolean contains(int mouseX, int mouseY, ScreenConverter sc) {
+        double dx = mouseX - sc.x(cx);
+        double dy = mouseY - sc.y(cy);
+        double radius = sc.d(44);
+        return dx * dx + dy * dy <= radius * radius;
+    }
+
+    public void drawMoon(Graphics2D screen, ScreenConverter sc) {
+        Graphics2D g = sc.localGraphics(screen, cx, cy);
+        g.setPaint(new RadialGradientPaint(0, 0, 95, new float[]{0, 1},
+                new Color[]{new Color(169, 210, 255, 140), new Color(169, 210, 255, 0)}));
+        g.fillOval(-95, -95, 190, 190);
+        // Вычитаем смещённый круг, чтобы через вырез было видно небо.
+        Area crescent = new Area(new Ellipse2D.Double(-40, -40, 80, 80));
+        crescent.subtract(new Area(new Ellipse2D.Double(-19, -51, 72, 72)));
+        g.setColor(new Color(0xFFF9DA));
+        g.fill(crescent);
+        g.dispose();
     }
 
     @Override
