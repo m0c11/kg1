@@ -29,6 +29,10 @@ public class DrawPanel extends JPanel {
             showHelp = !showHelp;
             repaint();
         }, KeyStroke.getKeyStroke("F1"), WHEN_IN_FOCUSED_WINDOW);
+        registerKeyboardAction(e -> {
+            CountsPanel.showDialog(this, scene);
+            repaint();
+        }, KeyStroke.getKeyStroke("F2"), WHEN_IN_FOCUSED_WINDOW);
         addMouseListener(new MouseAdapter() {
             @Override
             public void mousePressed(MouseEvent e) {
@@ -80,13 +84,14 @@ public class DrawPanel extends JPanel {
     private void drawHelp(Graphics2D screen, ScreenConverter sc) {
         Graphics2D g = sc.localGraphics(screen, 15, 15);
         g.setColor(new Color(12, 30, 59, 220));
-        g.fillRoundRect(0, 0, 388, 102, 18, 18);
+        g.fillRoundRect(0, 0, 388, 125, 18, 18);
         g.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 16));
         g.setColor(Color.WHITE);
         g.drawString("N или клик по светилу — день / ночь", 14, 23);
         g.drawString("Клик по фонарю — вкл. / выкл. свет", 14, 46);
         g.drawString("Пробел — пауза / продолжение", 14, 69);
-        g.drawString("F1 — скрыть подсказку", 14, 92);
+        g.drawString("F2 — количество объектов", 14, 92);
+        g.drawString("F1 — скрыть подсказку", 14, 115);
         g.dispose();
     }
 }
