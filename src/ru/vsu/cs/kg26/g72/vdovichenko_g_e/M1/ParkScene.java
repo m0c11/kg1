@@ -23,6 +23,9 @@ public class ParkScene implements Drawable, Updatable {
 
     private static final int FIRST_LAMP_X = 120;
     private static final int LAMP_STEP = 150;
+    private static final int FLOWER_HALF_WIDTH = 13;
+    private static final int FLOWER_HEIGHT = 38;
+
     private long layoutSeed;
     private final Random rnd = new Random();
     private final Sun sun = new Sun(710, 90);
@@ -56,42 +59,59 @@ public class ParkScene implements Drawable, Updatable {
         lamps.clear();
         clouds.clear();
         stars.clear();
-        setCounts(new ParkCounts(3 + rnd.nextInt(3), 2, 3 + rnd.nextInt(3),
-                2 + rnd.nextInt(3), 3, 15 + rnd.nextInt(10), 80));
+        int cloudCount = 3 + rnd.nextInt(3);
+        int treeCount = 3 + rnd.nextInt(3);
+        int benchCount = 2 + rnd.nextInt(3);
+        int flowerCount = 15 + rnd.nextInt(10);
+        setCounts(new ParkCounts(cloudCount, 2, treeCount, benchCount, 3, flowerCount, 80));
     }
 
     public void setCounts(ParkCounts counts) {
-        // При ручной настройке сохраняем положение облаков и состояние старых фонарей.
-        while (clouds.size() > counts.clouds()) {
-            clouds.remove(clouds.size() - 1);
-        }
-        while (clouds.size() < counts.clouds()) {
-            clouds.add(new Cloud(rnd.nextInt(W - 150), 30 + rnd.nextInt(130),
-                    (1 + rnd.nextInt(2)) * 33));
-        }
-        while (stars.size() > counts.stars()) {
-            stars.remove(stars.size() - 1);
-        }
-        while (stars.size() < counts.stars()) {
-            stars.add(new Point(rnd.nextInt(W), rnd.nextInt(HORIZON)));
-        }
+        setCloudCount(counts.clouds());
+        setStarCount(counts.stars());
 
-        // Сохраняем начальное значение генератора, чтобы позиции не менялись при каждом вводе.
+        // Пока не выбран новый парк, повторяем ту же последовательность координат.
         Random layout = new Random(layoutSeed);
-        mountains.clear();
-        int[] peaks = {190, 545, 370, 675};
-        for (int i = 0; i < peaks.length; i++) {
-            int x = peaks[i] + layout.nextInt(41) - 20;
-            if (i < counts.mountains()) {
-                mountains.add(new Mountain(x, 170, 130));
-            }
-        }
-
         List<SizeInfo> occupied = new ArrayList<>();
+        placeMountains(counts.mountains(), layout);
         placeTrees(counts.trees(), layout, occupied);
         placeLamps(counts.lamps(), occupied);
         placeBenches(counts.benches(), layout, occupied);
         placeFlowers(counts.flowers(), layout, occupied);
+    }
+
+    private void setCloudCount(int count) {
+        // Удаляем с конца, чтобы оставшиеся облака продолжили движение.
+        while (clouds.size() > count) {
+            clouds.remove(clouds.size() - 1);
+        }
+        while (clouds.size() < count) {
+            int x = rnd.nextInt(W - Cloud.WIDTH);
+            int y = 30 + rnd.nextInt(130);
+            int speed = 33 * (1 + rnd.nextInt(2));
+            clouds.add(new Cloud(x, y, speed));
+        }
+    }
+
+    private void setStarCount(int count) {
+        while (stars.size() > count) {
+            stars.remove(stars.size() - 1);
+        }
+        while (stars.size() < count) {
+            stars.add(new Point(rnd.nextInt(W), rnd.nextInt(HORIZON)));
+        }
+    }
+
+    private void placeMountains(int count, Random layout) {
+        mountains.clear();
+        int[] peaks = {190, 545, 370, 675};
+        // Вычисляем все четыре позиции, чтобы число гор не влияло на положение деревьев.
+        for (int i = 0; i < peaks.length; i++) {
+            int x = peaks[i] + layout.nextInt(41) - 20;
+            if (i < count) {
+                mountains.add(new Mountain(x, 170, 130));
+            }
+        }
     }
 
     private void placeTrees(int count, Random layout, List<SizeInfo> occupied) {
@@ -133,8 +153,9 @@ public class ParkScene implements Drawable, Updatable {
     private void placeBenches(int count, Random layout, List<SizeInfo> occupied) {
         benches.clear();
         List<Point> places = new ArrayList<>();
+        int margin = (LAMP_STEP - Bench.WIDTH) / 2;
         for (int i = 0; i < ParkCounts.MAX_LAMPS - 1; i++) {
-            int x = FIRST_LAMP_X + i * LAMP_STEP + (LAMP_STEP - 100) / 2;
+            int x = FIRST_LAMP_X + i * LAMP_STEP + margin;
             places.add(new Point(x, PATH_Y - 5));
             places.add(new Point(x, PATH_Y + PATH_H + 50));
         }
@@ -142,49 +163,66 @@ public class ParkScene implements Drawable, Updatable {
         for (int i = 0; i < count; i++) {
             Point p = places.get(i);
             benches.add(new Bench(p.x, p.y));
-            occupied.add(SizeInfo.bySize(p.x - 5, p.y - 52, 110, 58));
+            occupied.add(SizeInfo.bySize(p.x - 5, p.y - 52, Bench.WIDTH + 10, 58));
         }
     }
 
     private void placeFlowers(int count, Random layout, List<SizeInfo> occupied) {
         flowers.clear();
-        List<Point> places = new ArrayList<>();
-        // Нижняя полоса свободна даже при максимальном числе скамеек и фонарей.
-        for (int i = 0; i < ParkCounts.MAX_FLOWERS; i++) {
-            int x = 18 + i * 26;
-            int y = 581 + layout.nextInt(13);
-            for (SizeInfo area : occupied) {
-                if (x + 13 > area.left() && x - 13 < area.right()) {
-                    y = Math.max(y, (int) area.bottom() + 38);
-                }
-            }
-            places.add(new Point(x, y));
-        }
-        for (int i = 0; i < 400; i++) {
-            int x = 14 + layout.nextInt(W - 28);
-            int y = 340 + layout.nextInt(200);
-            if (!pond.isNear(x, y) && (y <= PATH_Y - 6 || y >= PATH_Y + PATH_H + 40)) {
-                places.add(new Point(x, y));
-            }
-        }
-        Collections.shuffle(places, layout);
+        List<Point> places = flowerPlaces(layout, occupied);
         for (Point p : places) {
             if (flowers.size() == count) {
                 break;
             }
-            if (reserve(occupied, SizeInfo.byCorners(p.x - 13, p.y - 38, p.x + 13, p.y + 3))) {
+            SizeInfo area = flowerBounds(p.x, p.y);
+            if (isFree(area, occupied)) {
                 flowers.add(new Flower(p.x, p.y, layout.nextBoolean()));
+                occupied.add(area);
             }
         }
     }
 
-    private boolean reserve(List<SizeInfo> occupied, SizeInfo area) {
+    private List<Point> flowerPlaces(Random layout, List<SizeInfo> occupied) {
+        List<Point> places = new ArrayList<>();
+
+        // Запасной ряд внизу гарантирует место для 30 цветов.
+        int step = 2 * FLOWER_HALF_WIDTH;
+        for (int i = 0; i < ParkCounts.MAX_FLOWERS; i++) {
+            int x = 18 + i * step;
+            int y = 581 + layout.nextInt(13);
+            // Если цветок задевает скамейку или фонарь, опускаем его ниже.
+            for (SizeInfo area : occupied) {
+                if (flowerBounds(x, y).intersects(area)) {
+                    y = (int) area.bottom() + FLOWER_HEIGHT;
+                }
+            }
+            places.add(new Point(x, y));
+        }
+
+        // Остальные точки разбросаны на газоне с обеих сторон дорожки.
+        for (int i = 0; i < 400; i++) {
+            int x = 14 + layout.nextInt(W - 28);
+            int y = 340 + layout.nextInt(200);
+            boolean onPath = y > PATH_Y - 6 && y < PATH_Y + PATH_H + 40;
+            if (!onPath && !pond.isNear(x, y)) {
+                places.add(new Point(x, y));
+            }
+        }
+        Collections.shuffle(places, layout);
+        return places;
+    }
+
+    private SizeInfo flowerBounds(int x, int y) {
+        return SizeInfo.byCorners(x - FLOWER_HALF_WIDTH, y - FLOWER_HEIGHT,
+                x + FLOWER_HALF_WIDTH, y + 3);
+    }
+
+    private boolean isFree(SizeInfo area, List<SizeInfo> occupied) {
         for (SizeInfo other : occupied) {
             if (other.intersects(area)) {
                 return false;
             }
         }
-        occupied.add(area);
         return true;
     }
 
