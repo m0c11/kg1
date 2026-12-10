@@ -19,6 +19,11 @@ public class DrawPanel extends JPanel {
             scene.update(dt);
             repaint();
         });
+        setupKeyboard();
+        setupMouse();
+    }
+
+    private void setupKeyboard() {
         registerKeyboardAction(e -> updates.togglePause(),
                 KeyStroke.getKeyStroke("SPACE"), WHEN_IN_FOCUSED_WINDOW);
         registerKeyboardAction(e -> {
@@ -33,6 +38,9 @@ public class DrawPanel extends JPanel {
             CountsPanel.showDialog(this, scene);
             repaint();
         }, KeyStroke.getKeyStroke("F2"), WHEN_IN_FOCUSED_WINDOW);
+    }
+
+    private void setupMouse() {
         addMouseListener(new MouseAdapter() {
             @Override
             public void mousePressed(MouseEvent e) {

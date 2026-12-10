@@ -8,6 +8,8 @@ import java.awt.geom.QuadCurve2D;
 
 public class Pond implements Drawable, Updatable {
     private final int x, y, width, height;
+    private static final int WAVE_WIDTH = 60;
+    private static final int WAVE_COUNT = 7;
     private double waveShift;
 
     public Pond(int x, int y, int width, int height) {
@@ -24,7 +26,7 @@ public class Pond implements Drawable, Updatable {
 
     @Override
     public void update(double dt) {
-        waveShift = (waveShift + 33 * dt) % (width + 60);
+        waveShift = (waveShift + 33 * dt) % (width + WAVE_WIDTH);
     }
 
     @Override
@@ -40,10 +42,15 @@ public class Pond implements Drawable, Updatable {
         // Блики движутся с двумя скоростями и не выходят за берег.
         g.clip(new Ellipse2D.Double(0, 0, width, height));
         g.setStroke(new BasicStroke(2.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-        for (int i = 0; i < 7; i++) {
-            double left = -60 + (waveShift * (1 + i % 2) + i * 95) % (width + 60);
-            double top = (i + 1) * height / 8.0;
-            g.setColor(new Color(213, 252, 255, i % 2 == 0 ? 190 : 115));
+        double rowHeight = (double) height / (WAVE_COUNT + 1);
+        for (int i = 0; i < WAVE_COUNT; i++) {
+            boolean fast = i % 2 == 1;
+            double shift = fast ? 2 * waveShift : waveShift;
+            // После правого берега блик снова появляется слева.
+            double left = (shift + i * 95) % (width + WAVE_WIDTH) - WAVE_WIDTH;
+            double top = (i + 1) * rowHeight;
+            int alpha = fast ? 115 : 190;
+            g.setColor(new Color(213, 252, 255, alpha));
             g.draw(new QuadCurve2D.Double(left, top, left + 20, top + 4, left + 40, top));
             g.draw(new QuadCurve2D.Double(left + 47, top, left + 52, top - 1, left + 57, top));
         }

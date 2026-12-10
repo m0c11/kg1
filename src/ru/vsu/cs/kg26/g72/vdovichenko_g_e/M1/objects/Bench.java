@@ -5,6 +5,9 @@ import ru.vsu.cs.kg26.g72.vdovichenko_g_e.M1.util.ScreenConverter;
 import java.awt.*;
 
 public class Bench implements Drawable {
+    public static final int WIDTH = 100;
+    private static final int[] LEG_POSITIONS = {9, 85};
+
     private final int x, y;
 
     public Bench(int x, int y) {
@@ -18,13 +21,13 @@ public class Bench implements Drawable {
         g.setColor(SceneColors.SHADOW);
         g.fillOval(-6, -5, 110, 10);
         g.setColor(SceneColors.DARK);
-        for (int leg = 9; leg <= 85; leg += 76) {
+        for (int leg : LEG_POSITIONS) {
             g.fillRoundRect(leg, -49, 6, 49, 3, 3);
             g.fillRoundRect(leg - 2, -4, 10, 4, 3, 3);
         }
         drawPlank(g, 5, -50, 90);
         drawPlank(g, 5, -39, 90);
-        drawPlank(g, 0, -25, 100);
+        drawPlank(g, 0, -25, WIDTH);
         g.dispose();
     }
 

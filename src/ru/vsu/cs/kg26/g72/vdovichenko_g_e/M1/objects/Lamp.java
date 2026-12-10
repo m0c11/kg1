@@ -22,9 +22,16 @@ public class Lamp implements Drawable {
     }
 
     public boolean contains(int mouseX, int mouseY, ScreenConverter sc) {
+        if (mouseY < sc.y(y - 190) || mouseY > sc.y(y)) {
+            return false;
+        }
+        // У плафона область нажатия шире, чем у столба.
+        int halfWidth = 10;
+        if (mouseY <= sc.y(y - 145)) {
+            halfWidth = 18;
+        }
         int dx = Math.abs(mouseX - sc.x(x));
-        return mouseY >= sc.y(y - 190) && mouseY <= sc.y(y)
-                && dx <= sc.d(mouseY <= sc.y(y - 145) ? 18 : 10);
+        return dx <= sc.d(halfWidth);
     }
 
     private void drawLight(Graphics2D g) {

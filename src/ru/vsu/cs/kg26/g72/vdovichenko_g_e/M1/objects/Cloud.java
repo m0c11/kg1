@@ -8,6 +8,8 @@ import java.awt.GradientPaint;
 
 public class Cloud implements Drawable, Updatable {
 
+    public static final int WIDTH = 150;
+
     private double x;
     private final int y, speed;
 
@@ -22,7 +24,7 @@ public class Cloud implements Drawable, Updatable {
         x += speed * dt;
 
         if (x > ParkScene.W + 100) {
-            x = -150;
+            x = -WIDTH;
         }
     }
 

@@ -35,16 +35,12 @@ class CountsPanel extends JPanel {
     }
 
     private int read(JSpinner field) {
-        int max = (Integer) ((SpinnerNumberModel) field.getModel()).getMaximum();
         String text = editor(field).getText().trim();
-        if (text.matches("[0-9]{1,3}")) {
-            int value = Integer.parseInt(text);
-            if (value <= max) {
-                return value;
-            }
+        try {
+            return Integer.parseInt(text);
+        } catch (NumberFormatException ex) {
+            throw new IllegalArgumentException("«" + field.getName() + "» — введите целое число.");
         }
-        throw new IllegalArgumentException("«" + field.getName()
-                + "» — введите целое число от 0 до " + max + ".");
     }
 
     ParkCounts getCounts() {
@@ -64,10 +60,12 @@ class CountsPanel extends JPanel {
                 return;
             }
             if (choice != 0) {
-                return;
+                return; // Отмена или закрытие окна.
             }
+
             try {
-                scene.setCounts(panel.getCounts());
+                ParkCounts counts = panel.getCounts();
+                scene.setCounts(counts);
                 return;
             } catch (IllegalArgumentException ex) {
                 JOptionPane.showMessageDialog(parent, ex.getMessage(),
