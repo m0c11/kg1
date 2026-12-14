@@ -7,6 +7,8 @@ import java.awt.Point;
 import java.awt.Color;
 import java.awt.GradientPaint;
 import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -17,6 +19,10 @@ public class ParkScene implements Drawable, Updatable {
     public static final int W = 800;
     public static final int H = 600;
     public static final int HORIZON = 300;
+
+    private static final int POND_Y = 320;
+    private static final int POND_HEIGHT = 100;
+    public static final int ANIMATION_HEIGHT = POND_Y + POND_HEIGHT;
 
     private static final int PATH_Y = 450;
     private static final int PATH_H = 40;
@@ -31,6 +37,11 @@ public class ParkScene implements Drawable, Updatable {
     private final Sun sun = new Sun(710, 90);
     private Pond pond;
     private boolean night;
+
+    // Между фоном и передним планом движутся облака, лучи солнца и блики на воде.
+    private BufferedImage background;
+    private BufferedImage foreground;
+
     private final List<Point> stars = new ArrayList<>();
 
     private final List<Cloud> clouds = new ArrayList<>();
@@ -55,7 +66,7 @@ public class ParkScene implements Drawable, Updatable {
 
     public void randomize() {
         layoutSeed = rnd.nextLong();
-        pond = new Pond(50 + rnd.nextInt(350), 320, 300, 100);
+        pond = new Pond(50 + rnd.nextInt(350), POND_Y, 300, POND_HEIGHT);
         lamps.clear();
         clouds.clear();
         stars.clear();
@@ -78,6 +89,7 @@ public class ParkScene implements Drawable, Updatable {
         placeLamps(counts.lamps(), occupied);
         placeBenches(counts.benches(), layout, occupied);
         placeFlowers(counts.flowers(), layout, occupied);
+        resetLayers();
     }
 
     private void setCloudCount(int count) {
@@ -228,6 +240,7 @@ public class ParkScene implements Drawable, Updatable {
 
     public void toggleNight() {
         night = !night;
+        resetLayers();
         for (Lamp lamp : lamps) {
             lamp.setOn(night);
         }
@@ -241,6 +254,7 @@ public class ParkScene implements Drawable, Updatable {
         for (Lamp lamp : lamps) {
             if (lamp.contains(mouseX, mouseY, sc)) {
                 lamp.toggle();
+                foreground = null;
                 return;
             }
         }
@@ -256,22 +270,68 @@ public class ParkScene implements Drawable, Updatable {
         }
     }
 
+    private void resetLayers() {
+        background = null;
+        foreground = null;
+    }
+
     @Override
     public void draw(Graphics2D g, ScreenConverter sc) {
-        drawSky(g, sc);
+        int x = sc.x(0);
+        int y = sc.y(0);
+        int width = sc.d(W);
+        int height = sc.d(H);
+        if (width <= 0 || height <= 0) {
+            return;
+        }
+        prepareLayers(g, sc);
+        g.drawImage(background, x, y, width, height, null);
         if (!night) {
             sun.draw(g, sc);
         }
         for (Cloud cloud : clouds) {
             cloud.draw(g, sc);
         }
+        pond.drawWaves(g, sc);
+        g.drawImage(foreground, x, y, width, height, null);
+    }
 
+    private void prepareLayers(Graphics2D screen, ScreenConverter sc) {
+        // На экранах с масштабом 150% или 200% учитываем физические пиксели.
+        double scale = screen.getTransform().getScaleX();
+        int width = (int) Math.ceil(sc.d(W) * scale);
+        int height = (int) Math.ceil(sc.d(H) * scale);
+        if (background == null || background.getWidth() != width
+                || background.getHeight() != height) {
+            background = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
+            Graphics2D g = layerGraphics(background, sc, scale);
+            drawSky(g, sc);
+            drawGround(g, sc);
+            pond.draw(g, sc);
+            g.dispose();
+            foreground = null;
+        }
+        if (foreground == null) {
+            foreground = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB_PRE);
+            Graphics2D g = layerGraphics(foreground, sc, scale);
+            drawForeground(g, sc);
+            g.dispose();
+        }
+    }
+
+    private Graphics2D layerGraphics(BufferedImage layer, ScreenConverter sc, double scale) {
+        Graphics2D g = layer.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g.scale(scale, scale);
+        // Поля по краям окна не входят в изображение парка.
+        g.translate(-sc.x(0), -sc.y(0));
+        return g;
+    }
+
+    private void drawForeground(Graphics2D g, ScreenConverter sc) {
         for (Mountain mountain : mountains) {
             mountain.draw(g, sc);
         }
-
-        drawGround(g, sc);
-        pond.draw(g, sc);
 
         for (Tree tree : trees) {
             tree.draw(g, sc);

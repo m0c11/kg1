@@ -39,6 +39,11 @@ public class Pond implements Drawable, Updatable {
         g.setPaint(new GradientPaint(0, 0, SceneColors.WATER, 0, height, SceneColors.WAVE));
         g.fillOval(0, 0, width, height);
 
+        g.dispose();
+    }
+
+    public void drawWaves(Graphics2D screen, ScreenConverter sc) {
+        Graphics2D g = sc.localGraphics(screen, x, y);
         // Блики движутся с двумя скоростями и не выходят за берег.
         g.clip(new Ellipse2D.Double(0, 0, width, height));
         g.setStroke(new BasicStroke(2.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
