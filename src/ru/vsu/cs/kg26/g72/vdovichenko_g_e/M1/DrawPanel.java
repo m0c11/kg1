@@ -17,7 +17,9 @@ public class DrawPanel extends JPanel {
         setBackground(SceneColors.DARK);
         updates = new UpdateManager(dt -> {
             scene.update(dt);
-            repaint();
+            // Ниже пруда движения нет. При клике или смене настроек обновляем всё окно.
+            ScreenConverter sc = converter();
+            repaint(sc.x(0), sc.y(0), sc.d(ParkScene.W), sc.d(ParkScene.ANIMATION_HEIGHT) + 1);
         });
         setupKeyboard();
         setupMouse();
